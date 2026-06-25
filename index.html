@@ -4,8 +4,57 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sleep Diary Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="script.js" defer></script>
 </head>
-<body>
-    
+
+<body class="bg-slate-50 text-slate-800 font-sans">
+    <nav class="nav bg-indigo-700 text-white shadow-md">
+        <div class="flex items-center justify-between h-16 px-6">
+            <span class="font-bold text-xl tracking-wide">🌙 Sleep Diary Analytics</span>
+            <div class="flex space-x-3">
+                <button id="nav-upload" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition">1. Upload Data</button>
+                <button id="nav-edit" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition">2. Edit Data</button>
+                <button id="nav-dashboard" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition">3. Dashboard</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="px-4 py-6">
+        <section id="page-upload">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold">Upload Sleep Diary</h2>
+                <p>Upload an Excel file containing sleep diary data.</p>
+
+                <div>
+                    <label class="bg-slate-50 hover:bg-slate-100 transition flex flex-col items-center justify-center border-2 border-slate-300 border-dashed rounded-lg">
+                        <div>
+                            <p>Click to upload or drag and drop</p>
+                            <p>Excel files only (.xlsx, .xls)</p>
+                        </div>
+                        <input id="file-input" type="file" class="hidden"/>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-edit" class="hidden">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold">Edit Sleep Diary</h2>
+                <p>Edit the sleep diary data here.</p>
+            </div>
+        </section>
+
+        <section id="page-dashboard" class="hidden">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold">Dashboard</h2>
+                <input type="text" id="id-input" placeholder="Input Participant ID" class="p-2 rounded-md border border-slate-300"/>
+                <div id="dashboard-content" class="grid">
+                    <p>Dashboard content will be displayed here.</p>
+                </div>
+            </div>
+        </section>
+    </main>
 </body>
 </html>
