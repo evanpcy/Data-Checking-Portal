@@ -1,5 +1,6 @@
 let sleepData = [];
 let tabulatorTable = null; 
+let isLocked = true;
 
 const btnUpload = document.getElementById('nav-upload');
 const pageUpload = document.getElementById('page-upload');
@@ -7,6 +8,8 @@ const btnEdit = document.getElementById('nav-edit');
 const pageEdit = document.getElementById('page-edit');
 const btnDashboard = document.getElementById('nav-dashboard');
 const pageDashboard = document.getElementById('page-dashboard');
+
+const editLock = document.getElementById('edit-lock');
 
 const fileInput = document.getElementById('file-input');
 const uploadStatus = document.getElementById('upload-status');
@@ -135,6 +138,10 @@ function formatExcelTime(val) {
     return str;
 }
 
+function checkEditMode(cell) {
+    return isLocked ? false : true; 
+}
+
 function initTabulator() {
     if (sleepData.length === 0 || tabulatorTable) return;
 
@@ -145,16 +152,16 @@ function initTabulator() {
         paginationSize: 18,
         scrollToRowPosition: "bottom",
         columns: [
-            {title: "ID", field: "participantId", editor: "input", sorter: "string"},
-            {title: "Date", field: "date", editor: "input", sorter: "string"},
-            {title: "OnBed", field: "timeOnBed", editor: "input", headerSort: false},
-            {title: "SleepTime", field: "sleepTime", editor: "input", headerSort: false},
-            {title: "SOL", field: "sol", editor: "number", hozAlign: "right", headerSort: false},
-            {title: "NOA", field: "noa", editor: "number", hozAlign: "right", headerSort: false},
-            {title: "WASO", field: "waso", editor: "number", hozAlign: "right", headerSort: false},
-            {title: "WakeTime", field: "wakeTime", editor: "input", headerSort: false},
-            {title: "OffBed", field: "timeOffBed", editor: "input", headerSort: false},
-            {title: "SQ", field: "quality", editor: "number", hozAlign: "right", headerSort: false}
+            {title: "ID", field: "participantId", editor: "input", sorter: "string", editable: checkEditMode},
+            {title: "Date", field: "date", editor: "input", sorter: "string", editable: checkEditMode},
+            {title: "OnBed", field: "timeOnBed", editor: "input", headerSort: false, editable: checkEditMode},
+            {title: "SleepTime", field: "sleepTime", editor: "input", headerSort: false, editable: checkEditMode},
+            {title: "SOL", field: "sol", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
+            {title: "NOA", field: "noa", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
+            {title: "WASO", field: "waso", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
+            {title: "WakeTime", field: "wakeTime", editor: "input", headerSort: false, editable: checkEditMode},
+            {title: "OffBed", field: "timeOffBed", editor: "input", headerSort: false, editable: checkEditMode},
+            {title: "SQ", field: "quality", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode}
         ],
     });
 
@@ -163,3 +170,10 @@ function initTabulator() {
         sleepData = tabulatorTable.getData();
     });
 }
+
+editLock.addEventListener('click', () => {
+    isLocked = !isLocked;
+    editLock.textContent = isLocked ? "Locked" : "Unlocked";
+    editLock.classList.toggle('bg-indigo-700', isLocked);
+    editLock.classList.toggle('bg-red-600', !isLocked);
+});
