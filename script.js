@@ -85,7 +85,7 @@ function parseIndexBasedData(rows) {
     return rows.map(row => {
         if (row.length < 10) return null; // Discard invalid rows missing core data
 
-        return {
+        const record = {
             participantId: row[0] !== undefined ? String(row[0]).trim() : 'Unknown',
             date: formatExcelDate(row[1]),
             timeOnBed: formatExcelTime(row[2]),
@@ -97,6 +97,9 @@ function parseIndexBasedData(rows) {
             timeOffBed: formatExcelTime(row[8]),
             quality: parseFloat(row[9])
         };
+
+        const sleepMetrics = calculateSleepMetrics(record);
+        return { ...record, ...sleepMetrics };
     });
 }
 
@@ -138,6 +141,42 @@ function formatExcelTime(val) {
     return str;
 }
 
+function calculateSleepMetrics(record) {
+    // Converts HH:mm time strings into minutes since 00:00
+    const parseTime = (timeStr) => {
+        if (!timeStr) return null;
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        return hours * 60 + minutes;
+    };
+
+    const onBed = parseTime(record.timeOnBed);
+    const sleep = parseTime(record.sleepTime);
+    const wake = parseTime(record.wakeTime);
+    const offBed = parseTime(record.timeOffBed);
+    const sol = record.sol || 0;
+    const waso = record.waso || 0;
+
+    let tst = null;
+    let tib = null;
+    let se = null;
+
+    if (sleep !== null && wake !== null) {
+        tst = wake - sleep - sol - waso;
+        if (tst < 0) tst += 24 * 60;
+    }
+
+    if (onBed !== null && offBed !== null) {
+        tib = offBed - onBed;
+        if (tib < 0) tib += 24 * 60;
+    }
+
+    if (tst !== null && tib !== null && tib !== 0) {
+        se = tst / tib;
+    }
+
+    return { tst, tib, se };
+}
+
 function checkEditMode(cell) {
     return isLocked ? false : true; 
 }
@@ -161,12 +200,26 @@ function initTabulator() {
             {title: "WASO", field: "waso", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
             {title: "WakeTime", field: "wakeTime", editor: "input", headerSort: false, editable: checkEditMode},
             {title: "OffBed", field: "timeOffBed", editor: "input", headerSort: false, editable: checkEditMode},
-            {title: "SQ", field: "quality", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode}
+            {title: "SQ", field: "quality", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
+            {title: "TST", field: "tst", formatter: "number", hozAlign: "right", headerSort: false, editable: false},
+            {title: "TIB", field: "tib", formatter: "number", hozAlign: "right", headerSort: false, editable: false},
+            {title: "SE", field: "se", formatter: "money", formatterParams: { precision: 2, symbol: "" }, hozAlign: "right", headerSort: false, editable: false}
         ],
     });
 
     // Update sleepData after any cell edit
-    tabulatorTable.on("cellEdited", function(){
+    tabulatorTable.on("cellEdited", function(cell) {
+        const rowData = cell.getData();
+        const updatedRow = {
+            ...rowData,
+            ...calculateSleepMetrics({
+                timeOnBed: rowData.timeOnBed,
+                sleepTime: rowData.sleepTime,
+                wakeTime: rowData.wakeTime,
+                timeOffBed: rowData.timeOffBed
+            })
+        };
+        cell.getRow().update(updatedRow);
         sleepData = tabulatorTable.getData();
     });
 }
