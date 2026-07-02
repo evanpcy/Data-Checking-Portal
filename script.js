@@ -2,17 +2,20 @@ let sleepData = [];
 let tabulatorTable = null; 
 let isLocked = true;
 
+// Upload page
 const btnUpload = document.getElementById('nav-upload');
 const pageUpload = document.getElementById('page-upload');
-const btnEdit = document.getElementById('nav-edit');
-const pageEdit = document.getElementById('page-edit');
-const btnDashboard = document.getElementById('nav-dashboard');
-const pageDashboard = document.getElementById('page-dashboard');
-
-const editLock = document.getElementById('edit-lock');
-
 const fileInput = document.getElementById('file-input');
 const uploadStatus = document.getElementById('upload-status');
+
+// Edit page
+const btnEdit = document.getElementById('nav-edit');
+const pageEdit = document.getElementById('page-edit');
+const editLock = document.getElementById('edit-lock');
+
+// Dashboard page
+const btnDashboard = document.getElementById('nav-dashboard');
+const pageDashboard = document.getElementById('page-dashboard');
 
 // Navigation
 btnUpload.addEventListener('click', () => switchPage('upload'));
@@ -55,7 +58,6 @@ fileInput.addEventListener('change', (e) => {
             const workbook = XLSX.read(data, { type: 'array', cellDates: true });
             const worksheet = workbook.Sheets[workbook.SheetNames[0]]; // Get the first sheet            
             const arrayData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-            console.log(arrayData)
 
             if(arrayData.length <= 1) {
                 showStatus("Error: The Excel file contains no entries.");
@@ -103,71 +105,131 @@ function parseIndexBasedData(rows) {
     });
 }
 
-// Converts Excel date values into yyyy-MM-dd formats */
+// Convert Excel date values into Luxon DateTime 
 function formatExcelDate(val) {
-    if (!val) return 'Unknown';
-    let dateFormatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
-    // Date
-    if (val instanceof Date) return dateFormatter.format(val);
+    if (val === undefined || val === null || val === '') return null;
+
+    let dateTime; 
+
+    // JS Date object
+    if (val instanceof Date) {
+        dateTime = luxon.DateTime.fromJSDate(val);
+    }    
+    
     // Number (Excel serial date)
-    if (typeof val === 'number') {
-        const dateObj = XLSX.utils.parse_date(val);
-        return dateFormatter.format(dateObj);
+    else if (typeof val === 'number') {
+        try {
+            const parsedJsDate = XLSX.utils.parse_date(val); 
+            dateTime = luxon.DateTime.fromJSDate(parsedJsDate);
+        } catch (error) {
+            console.error("Luxon: Failed parsing Excel serial number:", val, error);
+            return null;
+        }
     }
-    // String
-    return String(val).trim();
+
+    // String (e.g., "2026-07-01" or "07/01/2026")
+    else if (typeof val === 'string') {
+        const cleanedStr = val.trim();
+
+        // Standard ISO format yyyy-MM-dd
+        dateTime = luxon.DateTime.fromISO(cleanedStr);
+
+        // Parse with dd/MM/yyyy format then MM/dd/yyyy format 
+        if (!dateTime.isValid) {
+            dateTime = luxon.DateTime.fromFormat(cleanedStr, 'dd/MM/yyyy'); 
+        }
+        if (!dateTime.isValid) {
+            dateTime = luxon.DateTime.fromFormat(cleanedStr, 'MM/dd/yyyy'); 
+        }
+        
+        // JS Date
+        if (!dateTime.isValid) {
+            dateTime = luxon.DateTime.fromJSDate(new Date(cleanedStr));
+        }
+    }
+
+    return (dateTime && dateTime.isValid) ? dateTime : null;
 }
 
-// Converts Excel time values into HH:mm formats */
+// Convert Excel time values into Luxon DateTime 
 function formatExcelTime(val) {
-    if (val === undefined || val === null) return '';
-    // Options for 24-hour format
-    const options = { hour: '2-digit', minute: '2-digit', hour12: false };
-    // Date 
-    if (val instanceof Date) return val.toLocaleTimeString('en-US', options); 
+    if (val === undefined || val === null || val === '') return null;
+
+    let dateTime;
+
+    // JS Date object
+    if (val instanceof Date) {
+        dateTime = luxon.DateTime.fromObject(
+            {
+                year: 1970,
+                month: 1,
+                day: 1,
+                hour: val.getHours(),
+                minute: val.getMinutes(),
+                second: 0,
+                millisecond: 0
+            },
+            { zone: 'UTC' }
+        );
+    }
+
     // Number (Excel decimal day fraction)
-    if (typeof val === 'number') {
+    else if (typeof val === 'number') {
         const totalMinutes = Math.round(val * 24 * 60);
         const hrs = Math.floor(totalMinutes / 60) % 24;
         const mins = totalMinutes % 60;
-        return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+
+        dateTime = luxon.DateTime.fromObject(
+            {
+                year: 1970,
+                month: 1,
+                day: 1,
+                hour: hrs,
+                minute: mins,
+                second: 0,
+                millisecond: 0
+            },
+            { zone: 'UTC' }
+        );
     }
+
     // String
-    let str = String(val).trim();
-    if (str.includes(':')) {
-        let date = new Date(`01/01/1970 ${str}`);
-        return date.toLocaleTimeString('en-US', options);
+    else if (typeof val === 'string') {
+        const cleanedStr = val.trim();
+        if (!cleanedStr.includes(':')) return null;
+
+        dateTime = luxon.DateTime.fromFormat(`1970-01-01 ${cleanedStr}`, 'yyyy-MM-dd H:m', { zone: 'UTC' });
+
+        if (!dateTime.isValid) {
+            dateTime = luxon.DateTime.fromFormat(`1970-01-01 ${cleanedStr}`, 'yyyy-MM-dd h:m a', { zone: 'UTC' });
+        }
     }
-    return str;
+
+    return (dateTime && dateTime.isValid) ? dateTime : null;
 }
 
 function calculateSleepMetrics(record) {
-    // Converts HH:mm time strings into minutes since 00:00
-    const parseTime = (timeStr) => {
-        if (!timeStr) return null;
-        const [hours, minutes] = timeStr.split(':').map(Number);
-        return hours * 60 + minutes;
-    };
-
-    const onBed = parseTime(record.timeOnBed);
-    const sleep = parseTime(record.sleepTime);
-    const wake = parseTime(record.wakeTime);
-    const offBed = parseTime(record.timeOffBed);
+    const onBed = record.timeOnBed;
+    const sleep = record.sleepTime;
+    const wake = record.wakeTime;
+    const offBed = record.timeOffBed;
     const sol = record.sol || 0;
     const waso = record.waso || 0;
 
     let tst = null;
-    let tib = null;
+    let tib = offBed.diff(onBed, 'minutes');
     let se = null;
 
-    if (sleep !== null && wake !== null) {
-        tst = wake - sleep - sol - waso;
-        if (tst < 0) tst += 24 * 60;
+    if (wake > sleep) {
+        tst = wake.diff(sleep, 'minutes').minutes - sol - waso;
+    } else if (wake < sleep) {
+        tst = wake.plus({ days: 1 }).diff(sleep, 'minutes').minutes - sol - waso;
     }
 
-    if (onBed !== null && offBed !== null) {
-        tib = offBed - onBed;
-        if (tib < 0) tib += 24 * 60;
+    if (offBed > onBed) {
+        tib = offBed.diff(onBed, 'minutes').minutes;
+    } else if (offBed < onBed) {
+        tib = offBed.plus({ days: 1 }).diff(onBed, 'minutes').minutes; 
     }
 
     if (tst !== null && tib !== null && tib !== 0) {
@@ -184,6 +246,24 @@ function checkEditMode(cell) {
 function initTabulator() {
     if (sleepData.length === 0 || tabulatorTable) return;
 
+    const dateOpts = { 
+        editor: "date", 
+        editorParams: { format: true }, 
+        headerSort: false, 
+        editable: checkEditMode, 
+        formatter: "datetime", 
+        formatterParams: { inputFormat: true, outputFormat: "yyyy-MM-dd" } 
+    };
+    const timeOpts = { 
+        editor: "time", 
+        editorParams: { format: true }, 
+        headerSort: false, 
+        editable: checkEditMode, 
+        formatter: "datetime", 
+        formatterParams: { inputFormat: true, outputFormat: "HH:mm" } 
+    };
+    const metricOpts = { formatter: "money", hozAlign: "right", headerSort: false, editable: false };
+
     tabulatorTable = new Tabulator("#data-table", {
         data: sleepData,
         layout: "fitData",
@@ -192,18 +272,18 @@ function initTabulator() {
         scrollToRowPosition: "bottom",
         columns: [
             {title: "ID", field: "participantId", editor: "input", sorter: "string", editable: checkEditMode},
-            {title: "Date", field: "date", editor: "input", sorter: "string", editable: checkEditMode},
-            {title: "OnBed", field: "timeOnBed", editor: "input", headerSort: false, editable: checkEditMode},
-            {title: "SleepTime", field: "sleepTime", editor: "input", headerSort: false, editable: checkEditMode},
+            {title: "Date", field: "date", ...dateOpts},
+            {title: "OnBed", field: "timeOnBed", ...timeOpts},
+            {title: "SleepTime", field: "sleepTime", ...timeOpts},
             {title: "SOL", field: "sol", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
             {title: "NOA", field: "noa", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
             {title: "WASO", field: "waso", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
-            {title: "WakeTime", field: "wakeTime", editor: "input", headerSort: false, editable: checkEditMode},
-            {title: "OffBed", field: "timeOffBed", editor: "input", headerSort: false, editable: checkEditMode},
+            {title: "WakeTime", field: "wakeTime", ...timeOpts},
+            {title: "OffBed", field: "timeOffBed", ...timeOpts},
             {title: "SQ", field: "quality", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
-            {title: "TST", field: "tst", formatter: "number", hozAlign: "right", headerSort: false, editable: false},
-            {title: "TIB", field: "tib", formatter: "number", hozAlign: "right", headerSort: false, editable: false},
-            {title: "SE", field: "se", formatter: "money", formatterParams: { precision: 2, symbol: "" }, hozAlign: "right", headerSort: false, editable: false}
+            {title: "TST", field: "tst", formatterParams: { precision: 0, symbol: "" }, ...metricOpts},
+            {title: "TIB", field: "tib", formatterParams: { precision: 0, symbol: "" }, ...metricOpts},
+            {title: "SE", field: "se", formatterParams: { precision: 2, symbol: "" }, ...metricOpts}
         ],
     });
 
