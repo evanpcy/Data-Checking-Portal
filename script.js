@@ -12,6 +12,7 @@ const uploadStatus = document.getElementById('upload-status');
 const btnEdit = document.getElementById('nav-edit');
 const pageEdit = document.getElementById('page-edit');
 const editLock = document.getElementById('edit-lock');
+const sleepNote = document.getElementById('sleep-note');
 
 // Dashboard page
 const btnDashboard = document.getElementById('nav-dashboard');
@@ -66,13 +67,14 @@ fileInput.addEventListener('change', (e) => {
 
             sleepData = parseIndexBasedData(arrayData.slice(1));
             showStatus(`Success! Parsed ${sleepData.length} entries. Navigating to editor...`);            
-            
+
             // Remove any existing Tabulator instance
             if (tabulatorTable) {
                 tabulatorTable.destroy();
                 tabulatorTable = null;
             }
 
+            sleepNote.classList.remove('hidden');
             setTimeout(() => switchPage('edit'), 1200);
 
         } catch (error) {
@@ -217,7 +219,7 @@ function calculateSleepMetrics(record) {
     const waso = record.waso || 0;
 
     let tst = null;
-    let tib = offBed.diff(onBed, 'minutes');
+    let tib = null;
     let se = null;
 
     if (wake > sleep) {

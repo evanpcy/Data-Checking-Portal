@@ -16,19 +16,37 @@
     
     <!-- SheetJS Library -->
     <script type="text/javascript" src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.7.2/build/global/luxon.min.js"></script>
 </head>
 
 <body class="bg-slate-50 text-slate-800 font-sans">
     <nav class="nav bg-indigo-700 text-white shadow-md">
         <div class="flex items-center justify-between h-16 px-6">
-            <span class="font-bold text-xl tracking-wide">🌙 Sleep Diary Analytics</span>
+            <span class="font-bold text-xl tracking-wide whitespace-nowrap">🌙 Sleep Diary Analytics</span>
             <div class="flex space-x-3">
-                <button id="nav-upload" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition">1. Upload Data</button>
-                <button id="nav-edit" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition">2. Edit Data</button>
-                <button id="nav-dashboard" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition">3. Dashboard</button>
+                <button id="nav-upload" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition whitespace-nowrap">1. Upload Data</button>
+                <button id="nav-edit" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition whitespace-nowrap">2. Edit Data</button>
+                <button id="nav-dashboard" class="px-3 py-2 rounded-md text-sm font-medium bg-indigo-800 hover:bg-indigo-500 transition whitespace-nowrap">3. Dashboard</button>
             </div>
         </div>
     </nav>
+
+    <div id="filter-bar" class="bg-white border-b border-slate-200 px-6 py-1 shadow-xs">
+        <div class="flex items-center space-x-4">
+            <label for="participant-select" class="text-sm font-semibold text-slate-700 whitespace-nowrap">
+                Filter Participant ID:
+            </label>
+            <div class="relative min-w-[200px]">
+                <select id="participant-select" class="w-full bg-slate-50 border border-slate-300 text-slate-800 py-1.5 pl-2 pr-10 rounded-lg text-sm font-medium cursor-pointer appearance-none">
+                    <option value="">-- Select Participant --</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500 border-l border-slate-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <main class="px-4 py-6">
         <section id="page-upload">
@@ -58,15 +76,46 @@
                     <button id="edit-lock" class="px-3 rounded-md text-sm font-medium text-white bg-indigo-700 hover:bg-indigo-400 transition">Locked</button>
                 </span>
                 <div id="data-table"></div>
+                <p id="sleep-note" class="text-xs text-slate-400 hidden"> Note. SOL: Sleep Onset Latency, NOA: Number of Awakenings, WASO: Wake After Sleep Onset, TST: Total Sleep Time, TIB: Time In Bed, SE: Sleep Efficiency </p>
             </div>
         </section>
 
         <section id="page-dashboard" class="hidden">
             <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                <h2 class="text-2xl font-bold mb-2">Dashboard</h2>
-                <input type="text" id="id-input" placeholder="Input Participant ID" class="p-2 rounded-md border border-slate-300 mb-4"/>
-                <div id="dashboard-content" class="grid">
-                    <p>Dashboard content will be displayed here.</p>
+                <h2 class="text-2xl font-bold mb-4">Dashboard</h2>
+                <div id="dashboard-content" class="grid grid-cols-1 gap-4">
+                    <div id="person-summary" class="grid grid-cols-5 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <div> 
+                            <span class="font-semibold text-slate-800">Completion Rate:</span>
+                        </div>
+                        <div> 
+                            <span class="font-semibold text-slate-800">Start Date:</span>
+                        </div>
+                        <div> 
+                            <span class="font-semibold text-slate-800">Expected End Date:</span>
+                            <p>4 week:</p>
+                            <p>8 week:</p>
+                        </div>
+                        <div> 
+                            <span class="font-semibold text-slate-800">Missed Days:</span>
+                        </div>
+                        <div> 
+                            <span class="font-semibold text-slate-800">Duplicate Days:</span>
+                        </div>
+                    </div>
+                    <div id="weekly-summary" class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <span class="font-semibold text-slate-800">Weekly Summary:</span> 
+                        <p>Average sleep metrics over the past week.</p>
+                        <div id="weekly-table"></div>
+                    </div>
+                    <div id="chart" class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <span class="font-semibold text-slate-800">Chart:</span>
+                        <p>Visual representation of sleep data.</p>
+                        <div class="flex flex-col items-center justify-center">
+                            <div id="heatmap-calendar"></div>
+                            <canvas id="sleep-chart" class="w-full h-64"></canvas>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
