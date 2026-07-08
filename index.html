@@ -17,6 +17,7 @@
     <!-- SheetJS Library -->
     <script type="text/javascript" src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
+    <!-- Luxon -->
     <script src="https://cdn.jsdelivr.net/npm/luxon@3.7.2/build/global/luxon.min.js"></script>
 </head>
 
@@ -83,24 +84,32 @@
         <section id="page-dashboard" class="hidden">
             <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
                 <h2 class="text-2xl font-bold mb-4">Dashboard</h2>
-                <div id="dashboard-content" class="grid grid-cols-1 gap-4">
-                    <div id="person-summary" class="grid grid-cols-5 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                <div id="dashboard-content" class="flex flex-col gap-y-4">
+                    <div id="person-summary" class="flex justify-between bg-slate-50 p-4 rounded-lg border border-slate-200 pr-8">
                         <div> 
                             <span class="font-semibold text-slate-800">Completion Rate:</span>
+                            <p id="completion-rate" class="mt-2 text-5xl font-bold text-slate-900">0%</p>
                         </div>
                         <div> 
                             <span class="font-semibold text-slate-800">Start Date:</span>
+                            <p id="start-date" class="mt-2 text-5xl font-bold text-slate-900">2000-00-00</p>
                         </div>
                         <div> 
                             <span class="font-semibold text-slate-800">Expected End Date:</span>
-                            <p>4 week:</p>
-                            <p>8 week:</p>
+                            <p id="end-date-4" class="mt-2 text-xl font-bold text-slate-900 white-space-pre-line">Week 4: 2000-00-00</p>
+                            <p id="end-date-8" class="mt-2 text-xl font-bold text-slate-900 white-space-pre-line">Week 8: 2000-00-00</p>
                         </div>
                         <div> 
                             <span class="font-semibold text-slate-800">Missed Days:</span>
+                            <p id="missing-days" class="mt-2 text-5xl font-bold text-slate-900">0</p>
+                        </div>
+                        <div> 
+                            <span class="font-semibold text-slate-800">Invalid Days:</span>
+                            <p id="invalid-days" class="mt-2 text-5xl font-bold text-slate-900">0</p>
                         </div>
                         <div> 
                             <span class="font-semibold text-slate-800">Duplicate Days:</span>
+                            <p id="duplicate-days" class="mt-2 text-5xl font-bold text-slate-900">0</p>
                         </div>
                     </div>
                     <div id="weekly-summary" class="bg-slate-50 p-4 rounded-lg border border-slate-200">
