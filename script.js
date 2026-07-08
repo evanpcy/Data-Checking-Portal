@@ -254,7 +254,20 @@ function calculateSleepMetrics(record) {
         se = tst / tib;
     }
 
-    return { tst, tib, se };
+    return { tst, tib, se, isValidEntry : validateEntry(tst, tib, se) };
+}
+
+function validateEntry(tst, tib, se) {
+    // Checking TST
+    if (tst <= 0 || tst > 16 * 60) return false;
+    
+    // Checking TIB
+    if (tib <= 0 || tib > 16 * 60 || tst > tib) return false;
+
+    // Checking SE
+    if (se < 0 || se > 1) return false;
+
+    return true;
 }
 
 function checkEditMode(cell) {
@@ -288,6 +301,13 @@ function initTabulator() {
         pagination: "local",
         paginationSize: 16,
         scrollToRowPosition: "bottom",
+        rowFormatter: function(row) {
+            if (row.getData().isValidEntry === false) {
+                row.getElement().classList.add("!bg-red-100");
+            } else {
+                row.getElement().classList.remove("!bg-red-100");
+            }
+        },
         columns: [
             {title: "ID", field: "participantId", editor: "input", sorter: "string", editable: checkEditMode},
             {title: "Date", field: "date", ...dateOpts},
