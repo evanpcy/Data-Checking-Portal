@@ -1,6 +1,9 @@
 let sleepData = [];
+let participantId = new Set();
 let tabulatorTable = null; 
 let isLocked = true;
+
+const participantFilter = document.getElementById('participant-select');
 
 // Upload page
 const btnUpload = document.getElementById('nav-upload');
@@ -72,6 +75,19 @@ fileInput.addEventListener('change', (e) => {
             if (tabulatorTable) {
                 tabulatorTable.destroy();
                 tabulatorTable = null;
+            }
+
+            // Get a set of unique participant ids
+            if (participantId.size > 0) {
+                participantId.clear();
+            }
+            sleepData.forEach(record => participantId.add(record.participantId));
+
+            for (const id of participantId) {
+                const option = document.createElement('option');
+                option.value = id;
+                option.textContent = id;
+                participantFilter.appendChild(option);
             }
 
             sleepNote.classList.remove('hidden');
@@ -270,7 +286,7 @@ function initTabulator() {
         data: sleepData,
         layout: "fitData",
         pagination: "local",
-        paginationSize: 18,
+        paginationSize: 16,
         scrollToRowPosition: "bottom",
         columns: [
             {title: "ID", field: "participantId", editor: "input", sorter: "string", editable: checkEditMode},
@@ -311,4 +327,17 @@ editLock.addEventListener('click', () => {
     editLock.textContent = isLocked ? "Locked" : "Unlocked";
     editLock.classList.toggle('bg-indigo-700', isLocked);
     editLock.classList.toggle('bg-red-600', !isLocked);
+});
+
+participantFilter.addEventListener('change', () => {
+    const selectedId = participantFilter.value;
+    if (selectedId === "") {
+        if (tabulatorTable) {
+            tabulatorTable.clearFilter();
+        }
+    } else {
+        if (tabulatorTable) {
+            tabulatorTable.setFilter("participantId", "=", selectedId);
+        }
+    }
 });
