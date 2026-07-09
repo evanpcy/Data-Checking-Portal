@@ -9,6 +9,7 @@ const participantFilter = document.getElementById('participant-select');
 const btnUpload = document.getElementById('nav-upload');
 const pageUpload = document.getElementById('page-upload');
 const fileInput = document.getElementById('file-input');
+const dropZone = document.getElementById('drop-zone');
 const uploadStatus = document.getElementById('upload-status');
 
 // Edit page
@@ -54,6 +55,10 @@ fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
     
+    processExcelFile(file)
+});
+
+function processExcelFile(file){
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
@@ -99,6 +104,36 @@ fileInput.addEventListener('change', (e) => {
         }
     };
     reader.readAsArrayBuffer(file);
+}
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, (e) => e.preventDefault(), false);
+});
+
+['dragenter', 'dragover'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => {
+        dropZone.classList.add('border-indigo-300', 'bg-indigo-50/50');
+        dropZone.classList.remove('border-slate-300', 'bg-slate-50');
+    }, false);
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => {
+        dropZone.classList.add('border-slate-300', 'bg-slate-50');
+        dropZone.classList.remove('border-indigo-300', 'bg-indigo-50/50');
+    }, false);
+});
+
+dropZone.addEventListener('drop', (e) => {
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        const file = files[0];
+        if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+            processExcelFile(file);
+        } else {
+            showStatus("Error: Invalid file format. Please drop a valid .xlsx or .xls spreadsheet.");
+        }
+    }
 });
 
 function parseIndexBasedData(rows) {
