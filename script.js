@@ -272,6 +272,7 @@ function calculateSleepMetrics(record) {
     let tst = null;
     let tib = null;
     let se = null;
+    let mst = null;
 
     if (wake > sleep) {
         tst = wake.diff(sleep, 'minutes').minutes - sol - waso;
@@ -289,7 +290,21 @@ function calculateSleepMetrics(record) {
         se = tst / tib;
     }
 
-    return { tst, tib, se, isValidEntry : validateEntry(tst, tib, se) };
+    if (tib !== null) {
+            const midSleepRaw = onBed.plus({ minutes: tib / 2 });
+            
+            mst = luxon.DateTime.fromObject({
+                year: 1970,
+                month: 1,
+                day: 1,
+                hour: midSleepRaw.hour,
+                minute: midSleepRaw.minute,
+                second: 0,
+                millisecond: 0
+            }, { zone: 'UTC' });
+        }
+
+    return { tst, tib, se, mst, isValidEntry : validateEntry(tst, tib, se) };
 }
 
 function validateEntry(tst, tib, se) {
@@ -356,7 +371,8 @@ function initTabulator() {
             {title: "SQ", field: "quality", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
             {title: "TST", field: "tst", formatterParams: { precision: 0, symbol: "" }, ...metricOpts},
             {title: "TIB", field: "tib", formatterParams: { precision: 0, symbol: "" }, ...metricOpts},
-            {title: "SE", field: "se", formatterParams: { precision: 2, symbol: "" }, ...metricOpts}
+            {title: "SE", field: "se", formatterParams: { precision: 2, symbol: "" }, ...metricOpts},
+            {title: "MST", field: "mst", formatter: "datetime", formatterParams: { inputFormat: true, outputFormat: "HH:mm" }, headerSort: false, editable: false}
         ],
     });
 
