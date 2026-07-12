@@ -251,10 +251,10 @@ function formatExcelTime(val) {
         const cleanedStr = val.trim();
         if (!cleanedStr.includes(':')) return null;
 
-        dateTime = luxon.DateTime.fromFormat(`1970-01-01 ${cleanedStr}`, 'yyyy-MM-dd H:m', { zone: 'UTC' });
+        dateTime = luxon.DateTime.fromFormat(`1970-01-01 ${cleanedStr}`, 'yyyy-MM-dd HH:mm', { zone: 'UTC' });
 
         if (!dateTime.isValid) {
-            dateTime = luxon.DateTime.fromFormat(`1970-01-01 ${cleanedStr}`, 'yyyy-MM-dd h:m a', { zone: 'UTC' });
+            dateTime = luxon.DateTime.fromFormat(`1970-01-01 ${cleanedStr}`, 'yyyy-MM-dd hh:mm a', { zone: 'UTC' });
         }
     }
 
@@ -315,7 +315,7 @@ function validateEntry(tst, tib, se) {
     if (tib <= 0 || tib > 16 * 60 || tst > tib) return false;
 
     // Checking SE
-    if (se < 0 || se > 1) return false;
+    if (se <= 0 || se > 1) return false;
 
     return true;
 }
