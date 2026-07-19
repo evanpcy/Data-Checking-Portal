@@ -73,7 +73,14 @@ function processExcelFile(file){
                 return;
             }
 
-            sleepData = parseIndexBasedData(arrayData.slice(1));
+            const parsedResult = parseIndexBasedData(arrayData);
+
+            if (parsedResult.error) {
+                showStatus(parsedResult.error);
+                return;
+            }
+
+            sleepData = parsedResult.data;
             showStatus(`Success! Parsed ${sleepData.length} entries. Navigating to editor...`);            
 
             // Remove any existing Tabulator instance
@@ -136,26 +143,46 @@ dropZone.addEventListener('drop', (e) => {
     }
 });
 
-function parseIndexBasedData(rows) {
-    return rows.map(row => {
-        if (row.length < 10) return null; // Discard invalid rows missing core data
+function parseIndexBasedData(allRows) {
+    const validRecords = [];
+    
+    for (let i = 1; i < allRows.length; i++) {
+        const row = allRows[i];
 
-        const record = {
-            participantId: row[0] !== undefined ? String(row[0]).trim() : 'Unknown',
-            date: formatExcelDate(row[1]),
-            timeOnBed: formatExcelTime(row[2]),
-            sleepTime: formatExcelTime(row[3]),
-            sol: parseFloat(row[4]),
-            noa: parseInt(row[5]),
-            waso: parseFloat(row[6]),
-            wakeTime: formatExcelTime(row[7]),
-            timeOffBed: formatExcelTime(row[8]),
-            quality: parseFloat(row[9])
-        };
+        if (row.length < 10) {
+            return { 
+                error: `Error: Row ${i+1} is missing columns (requires at least 10 fields).`, 
+                data: null 
+            };
+        }
 
-        const sleepMetrics = calculateSleepMetrics(record);
-        return { ...record, ...sleepMetrics };
-    });
+        try {
+            const record = {
+                participantId: row[0] !== undefined ? String(row[0]).trim() : 'Unknown',
+                date: formatExcelDate(row[1]),
+                timeOnBed: formatExcelTime(row[2]),
+                sleepTime: formatExcelTime(row[3]),
+                sol: parseFloat(row[4]),
+                noa: parseInt(row[5]),
+                waso: parseFloat(row[6]),
+                wakeTime: formatExcelTime(row[7]),
+                timeOffBed: formatExcelTime(row[8]),
+                quality: parseFloat(row[9])
+            };
+
+            const sleepMetrics = calculateSleepMetrics(record);
+            validRecords.push({ ...record, ...sleepMetrics });
+
+        } catch (rowError) {
+            console.error(`Parsing error at Excel Row ${i+1}:`, rowError);
+            return { 
+                error: `Error: Could not parse Row ${i+1}. Please check formatting rules.`, 
+                data: null 
+            };
+        }
+    }
+
+    return { error: null, data: validRecords };
 }
 
 // Convert Excel date values into Luxon DateTime 
