@@ -333,6 +333,7 @@ function initTabulator() {
         headerSort: false, 
         editable: checkEditMode, 
         formatter: "datetime", 
+        minWidth: 120,
         formatterParams: { inputFormat: true, outputFormat: "yyyy-MM-dd" } 
     };
     const timeOpts = { 
@@ -347,9 +348,9 @@ function initTabulator() {
 
     tabulatorTable = new Tabulator("#data-table", {
         data: sleepData,
-        layout: "fitData",
+        layout: "fitColumns",
         pagination: "local",
-        paginationSize: 16,
+        paginationSize: 18,
         scrollToRowPosition: "bottom",
         rowFormatter: function(row) {
             if (row.getData().isValidEntry === false) {
@@ -359,14 +360,14 @@ function initTabulator() {
             }
         },
         columns: [
-            {title: "ID", field: "participantId", editor: "input", sorter: "string", editable: checkEditMode},
+            {title: "ID", field: "participantId", editor: "input", sorter: "string", editable: checkEditMode, minWidth: 100},
             {title: "Date", field: "date", ...dateOpts},
             {title: "OnBed", field: "timeOnBed", ...timeOpts},
-            {title: "SleepTime", field: "sleepTime", ...timeOpts},
+            {title: "SleepTime", field: "sleepTime", ...timeOpts, minWidth: 85},
             {title: "SOL", field: "sol", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
             {title: "NOA", field: "noa", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
             {title: "WASO", field: "waso", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
-            {title: "WakeTime", field: "wakeTime", ...timeOpts},
+            {title: "WakeTime", field: "wakeTime", ...timeOpts, minWidth: 80},
             {title: "OffBed", field: "timeOffBed", ...timeOpts},
             {title: "SQ", field: "quality", editor: "number", hozAlign: "right", headerSort: false, editable: checkEditMode},
             {title: "TST", field: "tst", formatterParams: { precision: 0, symbol: "" }, ...metricOpts},
