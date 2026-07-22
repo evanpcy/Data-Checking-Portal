@@ -434,9 +434,99 @@ participantFilter.addEventListener('change', () => {
         if (tabulatorTable) {
             tabulatorTable.clearFilter();
         }
+        updateDashboardMetrics(selectedId);
     } else {
         if (tabulatorTable) {
             tabulatorTable.setFilter("participantId", "=", selectedId);
         }
+        updateDashboardMetrics(selectedId);
     }
 });
+
+function updateDashboardMetrics(participantId) {
+    function setMetrics(metricsArray) {
+        metrics = metricsArray ?? {
+            "completion-rate": "0/0",
+            "start-date": "2000-00-00",
+            "end-date-4": "Week 4: 2000-00-00",
+            "end-date-8": "Week 8: 2000-00-00",
+            "missing-days": "0",
+            "invalid-days": "0",
+            "duplicate-days": "0",
+            "duplicate-entries": "0"
+        }
+        
+        Object.entries(metrics).forEach(([id, value]) => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.textContent = value ?? "";
+            }
+        });
+    }
+
+    if (!participantId || sleepData.length === 0) {
+        setMetrics();
+        return;
+    }
+
+    const filteredData = sleepData.filter(
+        record => record.participantId === participantId && record.date && record.date.isValid
+    );
+    
+    const totalRows = filteredData.length;
+    if (totalRows === 0) {
+        setMetrics();
+        return;
+    }
+
+    const startDate = luxon.DateTime.min(...filteredData.map(row => row.date)); // first entry
+    const endDate = luxon.DateTime.max(...filteredData.map(row => row.date)); // latest entry
+    const calendarSpanDays = endDate.diff(startDate, 'days').days + 1;
+    
+    // Group rows by calendar date
+    const dayMap = new Map();
+
+    filteredData.forEach(r => {
+        const dateStr = r.date.toISODate();
+        if (!dayMap.has(dateStr)) dayMap.set(dateStr, []);
+        dayMap.get(dateStr).push(r);
+    });
+
+    // Check invalid days and duplicates
+    let validDaysCount = 0;
+    let invalidDaysCount = 0;
+    let duplicateDaysCount = 0;
+    let totalDuplicateRows = 0;
+
+    dayMap.forEach((dayRows) => {
+        if (dayRows.length > 1) {
+            duplicateDaysCount++;
+            totalDuplicateRows += (dayRows.length - 1);
+        }
+
+        // Mark a day as valid if there is at least one valid entry 
+        const hasValidRow = dayRows.some(r => r.isValidEntry !== false);
+        if (hasValidRow) {
+            validDaysCount++;
+        } else {
+            invalidDaysCount++;
+        }
+    });
+
+    const loggedDaysCount = dayMap.size;
+    const missingDaysCount = Math.max(0, calendarSpanDays - loggedDaysCount);
+
+    const expected4wDate = startDate.plus({ weeks: 4 }).minus({ days: 1 });
+    const expected8wDate = startDate.plus({ weeks: 8 }).minus({ days: 1 });
+
+    setMetrics({
+        "completion-rate": `${validDaysCount}/${calendarSpanDays}`,
+        "start-date": startDate.toFormat('yyyy-MM-dd'),
+        "end-date-4": `Week 4: ${expected4wDate.toFormat('yyyy-MM-dd')}`,
+        "end-date-8": `Week 8: ${expected8wDate.toFormat('yyyy-MM-dd')}`,
+        "missing-days": missingDaysCount,
+        "invalid-days": invalidDaysCount,
+        "duplicate-days": duplicateDaysCount,
+        "duplicate-entries": totalDuplicateRows
+    })
+}
