@@ -364,8 +364,7 @@ function initTabulator() {
         formatterParams: { inputFormat: true, outputFormat: "yyyy-MM-dd" } 
     };
     const timeOpts = { 
-        editor: "time", 
-        editorParams: { format: true }, 
+        editor: timeEditor,
         headerSort: false, 
         editable: checkEditMode, 
         formatter: "datetime", 
@@ -530,3 +529,30 @@ function updateDashboardMetrics(participantId) {
         "duplicate-entries": totalDuplicateRows
     })
 }
+
+var timeEditor = function(cell, onRendered, success, cancel, editorParams){
+    var editor = document.createElement("input");
+    editor.setAttribute("type", "time");
+
+    editor.style.padding = "3px";
+    editor.style.width = "100%";
+    editor.style.boxSizing = "border-box";
+
+    // Get the corresponding luxon value 
+    editor.value = cell.getValue().toFormat("HH:mm");
+
+    onRendered(function(){
+        editor.focus();
+        editor.style.css = "100%";
+    });
+
+    function successFunc(){
+        // Update the value in the table 
+        success(luxon.DateTime.fromFormat(`1970-01-01 ${editor.value}`, 'yyyy-MM-dd HH:mm', { zone: 'UTC' }));
+    }
+
+    editor.addEventListener("change", successFunc);
+    editor.addEventListener("blur", successFunc);
+
+    return editor;
+};
